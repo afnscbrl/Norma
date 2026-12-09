@@ -122,3 +122,39 @@ func TestLoadDir(t *testing.T) {
 		t.Fatalf("deploy skill: %+v ok=%v", d, ok)
 	}
 }
+
+func TestBlockedSkillsAreNotInvokable(t *testing.T) {
+	r := NewRegistry(
+		Skill{Name: "release", Instructions: "ship it"},
+		Skill{Name: "audit", Instructions: "audit it"},
+	)
+	r.Block("release")
+	if !r.Blocked("release") {
+		t.Fatal("release should be blocked")
+	}
+	st := r.Tool()
+	if strings.Contains(st.Prompt(), "release:") {
+		t.Fatalf("blocked skill is still listed: %q", st.Prompt())
+	}
+	res, _ := st.Call(context.Background(), []byte(`{"name":"release"}`), &tool.ToolContext{})
+	if !res.IsError || !strings.Contains(res.Flatten(), "blocked") {
+		t.Fatalf("blocked skill call = %q", res.Flatten())
+	}
+	r.Unblock("release")
+	res, _ = st.Call(context.Background(), []byte(`{"name":"release"}`), &tool.ToolContext{})
+	if res.IsError {
+		t.Fatalf("unblocked skill still fails: %q", res.Flatten())
+	}
+	r.BlockAll()
+	if !r.BlockAllActive() || !r.Blocked("audit") {
+		t.Fatal("block-all state missing")
+	}
+	res, _ = st.Call(context.Background(), []byte(`{"name":"audit"}`), &tool.ToolContext{})
+	if !res.IsError {
+		t.Fatal("block-all did not block audit")
+	}
+	r.UnblockAll()
+	if r.Blocked("audit") || r.BlockAllActive() {
+		t.Fatal("unblock-all did not clear blocks")
+	}
+}

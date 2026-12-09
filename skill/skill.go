@@ -44,9 +44,11 @@ type Skill struct {
 
 // Registry is a name-indexed set of skills.
 type Registry struct {
-	mu     sync.RWMutex
-	order  []string
-	byName map[string]Skill
+	mu       sync.RWMutex
+	order    []string
+	byName   map[string]Skill
+	blocked  map[string]bool
+	blockAll bool
 	// OnInvoke, if set, is called when a skill is invoked (before its instructions
 	// are returned). Its return string is appended to the tool output — hosts use it
 	// to reveal + unlock the skill's MCPs (e.g. append a deferred-tools name block
@@ -57,7 +59,7 @@ type Registry struct {
 
 // NewRegistry builds a registry from skills.
 func NewRegistry(skills ...Skill) *Registry {
-	r := &Registry{byName: map[string]Skill{}}
+	r := &Registry{byName: map[string]Skill{}, blocked: map[string]bool{}}
 	for _, s := range skills {
 		r.Add(s)
 	}
@@ -80,6 +82,71 @@ func (r *Registry) Get(name string) (Skill, bool) {
 	defer r.mu.RUnlock()
 	s, ok := r.byName[name]
 	return s, ok
+}
+
+// Block makes a skill unavailable to the Skill tool for this registry. The
+// skill remains in List so the host can show and unblock it.
+func (r *Registry) Block(name string) {
+	if r == nil || name == "" {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.blocked == nil {
+		r.blocked = map[string]bool{}
+	}
+	r.blocked[name] = true
+}
+
+// Unblock makes a previously blocked skill available again.
+func (r *Registry) Unblock(name string) {
+	if r == nil || name == "" {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.blocked, name)
+}
+
+// BlockAll makes every skill unavailable to the Skill tool.
+func (r *Registry) BlockAll() {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.blockAll = true
+}
+
+// UnblockAll clears the global block and every per-skill block.
+func (r *Registry) UnblockAll() {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.blockAll = false
+	r.blocked = map[string]bool{}
+}
+
+// Blocked reports whether a skill is blocked for the current registry.
+func (r *Registry) Blocked(name string) bool {
+	if r == nil {
+		return false
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.blockAll || r.blocked[name]
+}
+
+// BlockAllActive reports whether every skill is blocked.
+func (r *Registry) BlockAllActive() bool {
+	if r == nil {
+		return false
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.blockAll
 }
 
 // List returns skills in registration order.
@@ -136,6 +203,9 @@ func (r *Registry) Tool() tool.CoreTool {
 			if !ok {
 				return tool.Errorf(fmt.Sprintf("Error: unknown skill %q. Available: %s", in.Name, strings.Join(r.names(), ", "))), nil
 			}
+			if r.Blocked(in.Name) {
+				return tool.Errorf(fmt.Sprintf("Error: skill %q is blocked in this session", in.Name)), nil
+			}
 			instructions := s.Instructions
 			if s.Dir != "" {
 				instructions = strings.ReplaceAll(instructions, "${SKILL_DIR}", s.Dir)
@@ -173,7 +243,13 @@ func (r *Registry) Tool() tool.CoreTool {
 func (r *Registry) names() []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	out := append([]string(nil), r.order...)
+	out := make([]string, 0, len(r.order))
+	for _, name := range r.order {
+		if r.blockAll || r.blocked[name] {
+			continue
+		}
+		out = append(out, name)
+	}
 	sort.Strings(out)
 	return out
 }
@@ -186,6 +262,9 @@ func (r *Registry) listing() string {
 	used := 0
 	namesOnly := false
 	for _, s := range r.List() {
+		if r.Blocked(s.Name) {
+			continue
+		}
 		// Description is the primary discovery field per the agentskills.io spec;
 		// it should already describe "what + when to use". Fall back to WhenToUse
 		// only for legacy skills that haven't been updated yet.
