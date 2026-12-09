@@ -3,8 +3,8 @@ package noaadapter
 import (
 	"context"
 
-	"github.com/Autumn-27/norma/compaction"
-	"github.com/Autumn-27/norma/llm"
+	"github.com/afnscbrl/Norma/compaction"
+	"github.com/afnscbrl/Norma/llm"
 )
 
 // Compactor adapts a Session to the harness's context-manager interfaces.

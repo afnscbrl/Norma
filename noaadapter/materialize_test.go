@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/norma/llm"
-	"github.com/Autumn-27/norma/noa"
-	"github.com/Autumn-27/norma/tool"
+	"github.com/afnscbrl/Norma/llm"
+	"github.com/afnscbrl/Norma/noa"
+	"github.com/afnscbrl/Norma/tool"
 )
 
 // compressedSession returns a session with one real block, plus the history it

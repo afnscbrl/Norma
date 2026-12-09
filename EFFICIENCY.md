@@ -3,8 +3,8 @@
 Documento de melhorias de **lógica e funcionamento** para aumentar eficiência
 (custo de tokens, latência e uso de CPU) do SDK Norma.
 
-- **Versão de referência:** `v0.4.12` (a versão fixada pelo ArtemisiaV via
-  `replace github.com/Autumn-27/norma => github.com/BaaRai/Norma v0.4.12`).
+- **Versão de referência:** `v0.4.12` (o ArtemisiaV usa diretamente o módulo
+  `github.com/afnscbrl/Norma`).
 - **HEAD deste clone:** `v0.4.13` (`ab72477`). Em relação a `v0.4.12`, o HEAD
   difere apenas em `harness/query.go`, `harness/streaming.go` e
   `harness/tools.go` (guarda de concorrência no tool context); as referências

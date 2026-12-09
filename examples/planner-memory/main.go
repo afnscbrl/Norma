@@ -13,11 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Autumn-27/norma/agentcore"
-	"github.com/Autumn-27/norma/harness"
-	"github.com/Autumn-27/norma/llm"
-	"github.com/Autumn-27/norma/memory"
-	"github.com/Autumn-27/norma/permission"
+	"github.com/afnscbrl/Norma/agentcore"
+	"github.com/afnscbrl/Norma/harness"
+	"github.com/afnscbrl/Norma/llm"
+	"github.com/afnscbrl/Norma/memory"
+	"github.com/afnscbrl/Norma/permission"
 )
 
 func main() {

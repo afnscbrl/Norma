@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/norma/noa"
+	"github.com/afnscbrl/Norma/noa"
 )
 
 func sampleState() noa.CompressionState {

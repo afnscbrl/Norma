@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/norma/llm"
-	"github.com/Autumn-27/norma/noa"
+	"github.com/afnscbrl/Norma/llm"
+	"github.com/afnscbrl/Norma/noa"
 )
 
 // Options configures one noa-managed session.
