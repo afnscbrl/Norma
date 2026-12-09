@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/afnscbrl/Norma/llm"
 	"github.com/afnscbrl/Norma/permission"
@@ -43,6 +44,7 @@ type Skill struct {
 
 // Registry is a name-indexed set of skills.
 type Registry struct {
+	mu     sync.RWMutex
 	order  []string
 	byName map[string]Skill
 	// OnInvoke, if set, is called when a skill is invoked (before its instructions
@@ -64,6 +66,8 @@ func NewRegistry(skills ...Skill) *Registry {
 
 // Add registers (or replaces) a skill.
 func (r *Registry) Add(s Skill) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if _, ok := r.byName[s.Name]; !ok {
 		r.order = append(r.order, s.Name)
 	}
@@ -72,12 +76,16 @@ func (r *Registry) Add(s Skill) {
 
 // Get returns a skill by name.
 func (r *Registry) Get(name string) (Skill, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	s, ok := r.byName[name]
 	return s, ok
 }
 
 // List returns skills in registration order.
 func (r *Registry) List() []Skill {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	out := make([]Skill, 0, len(r.order))
 	for _, n := range r.order {
 		out = append(out, r.byName[n])
@@ -163,6 +171,8 @@ func (r *Registry) Tool() tool.CoreTool {
 }
 
 func (r *Registry) names() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	out := append([]string(nil), r.order...)
 	sort.Strings(out)
 	return out

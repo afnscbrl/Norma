@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 // stdioCloser shuts down a spawned MCP server process and its pipes.
@@ -30,13 +31,16 @@ func (s *stdioCloser) Close() error {
 // env holds extra environment variables (e.g. API tokens an MCP server needs)
 // applied on top of the parent process environment; pass nil for none.
 func NewStdioClient(ctx context.Context, server, command string, env map[string]string, args ...string) (*Client, error) {
+	return NewStdioClientWithEnv(ctx, server, command, os.Environ(), env, args...)
+}
+
+// NewStdioClientWithEnv is NewStdioClient with an explicit base environment.
+// Hosts should pass a scrubbed environment so an MCP server cannot inherit
+// model API keys or other secrets from the harness process. A nil baseEnv
+// falls back to the process environment.
+func NewStdioClientWithEnv(ctx context.Context, server, command string, baseEnv []string, env map[string]string, args ...string) (*Client, error) {
 	cmd := exec.Command(command, args...)
-	if len(env) > 0 {
-		cmd.Env = os.Environ()
-		for k, v := range env {
-			cmd.Env = append(cmd.Env, k+"="+v)
-		}
-	}
+	cmd.Env = mergeEnv(baseEnv, env)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -58,6 +62,25 @@ func NewStdioClient(ctx context.Context, server, command string, env map[string]
 		return nil, err
 	}
 	return c, nil
+}
+
+// mergeEnv layers extra variables over a base environment (last value wins).
+func mergeEnv(base []string, extra map[string]string) []string {
+	if base == nil {
+		base = os.Environ()
+	}
+	out := append([]string(nil), base...)
+	for k, v := range extra {
+		prefix := k + "="
+		filtered := out[:0]
+		for _, kv := range out {
+			if !strings.HasPrefix(kv, prefix) {
+				filtered = append(filtered, kv)
+			}
+		}
+		out = append(filtered, prefix+v)
+	}
+	return out
 }
 
 // newClientWithConn builds a Client over an arbitrary transport (used by tests).
