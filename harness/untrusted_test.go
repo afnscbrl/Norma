@@ -417,3 +417,36 @@ func TestUntrustedBoundaryExtraNotFramed(t *testing.T) {
 		t.Fatalf("Extra message framed: %q", msgs[3].Text())
 	}
 }
+
+func TestUntrustedOutputToolsFramesOnlyMatchingTools(t *testing.T) {
+	msgs := runOneTool(t, func() tool.Result { return tool.Text("target-controlled") }, QueryInput{
+		UntrustedOutputTools: []string{"One"},
+	})
+	got := msgs[2].Content[0].Content[0].Text
+	if !strings.HasPrefix(got, testOpenPrefix) {
+		t.Fatalf("matching tool was not framed: %q", got)
+	}
+	clear := runOneTool(t, func() tool.Result { return tool.Text("trusted") }, QueryInput{
+		UntrustedOutputTools: []string{"Other", "mcp__*"},
+	})
+	if clearText := clear[2].Content[0].Content[0].Text; clearText != "trusted" {
+		t.Fatalf("non-matching tool was framed: %q", clearText)
+	}
+	if !untrustedTool([]string{"mcp__*"}, "mcp__rea__open_binary") || untrustedTool([]string{"mcp__*"}, "Bash") {
+		t.Fatal("prefix matching failed")
+	}
+}
+
+func TestUntrustedOutputToolsAddsSystemNote(t *testing.T) {
+	base := []string{"base"}
+	sys := systemSeen(t, QueryInput{System: base, UntrustedOutputTools: []string{"Bash"}})
+	found := false
+	for _, s := range sys {
+		if strings.Contains(s, untrustedNoteMarker) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("per-tool framing did not add the system note: %q", sys)
+	}
+}

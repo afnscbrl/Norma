@@ -47,6 +47,7 @@ type Config struct {
 	ToolOutputDir           string
 	MaxToolOutputChars      int
 	UntrustedOutputBoundary bool
+	UntrustedOutputTools    []string
 }
 
 func (c *Config) workerPrompt() []string {
@@ -75,6 +76,7 @@ func (c *Config) subagentConfig() subagent.Config {
 		ToolOutputDir:           c.ToolOutputDir,
 		MaxToolOutputChars:      c.MaxToolOutputChars,
 		UntrustedOutputBoundary: c.UntrustedOutputBoundary,
+		UntrustedOutputTools:    c.UntrustedOutputTools,
 		Agents: map[string]subagent.Definition{
 			"worker": {
 				Description:    "Executes a research, implementation, or verification task autonomously and reports back.",

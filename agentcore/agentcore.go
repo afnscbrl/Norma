@@ -194,6 +194,10 @@ type Options struct {
 	// output and system prompt are unchanged. Compaction summaries are not
 	// framed, so the boundary does not survive a compaction.
 	UntrustedOutputBoundary bool
+	// UntrustedOutputTools selects tool names (or prefixes ending in "*") to
+	// frame as untrusted when UntrustedOutputBoundary is off. The system note is
+	// added when either option is set.
+	UntrustedOutputTools []string
 
 	// BashEnv holds extra "KEY=VALUE" entries injected into the environment of
 	// Bash subprocesses (foreground + background), overriding inherited values.
@@ -558,6 +562,7 @@ func (s *Session) Prompt(ctx context.Context, input string) iter.Seq2[harness.Ev
 		ToolOutputDir:           s.opts.ToolOutputDir,
 		MaxToolOutputChars:      s.opts.MaxToolOutputChars,
 		UntrustedOutputBoundary: s.opts.UntrustedOutputBoundary,
+		UntrustedOutputTools:    s.opts.UntrustedOutputTools,
 		Tasks:                   s.tasks,
 		BashEnv:                 s.opts.BashEnv,
 		PermissionMode:          s.opts.PermissionMode,

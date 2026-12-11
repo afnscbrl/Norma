@@ -62,6 +62,12 @@ type QueryInput struct {
 	// the same nonce. Off by default. Compaction summaries are not framed.
 	UntrustedOutputBoundary bool
 
+	// UntrustedOutputTools enables the untrusted framing only for matching tool
+	// names, even when UntrustedOutputBoundary is false. Entries are exact names
+	// or prefixes ending in "*" (for example "mcp__*"). The system note is added
+	// when either the global flag or this list is non-empty.
+	UntrustedOutputTools []string
+
 	// Tasks, when non-nil, is the background-task manager shared with the tools.
 	// The loop drains its completion notifications into the conversation between
 	// tool turns so the model learns when background work finishes.
@@ -213,7 +219,7 @@ func (d *QueryDeps) withDefaults(in QueryInput) {
 // always KindResult carrying a Terminal (unless the consumer stops early).
 func Query(ctx context.Context, in QueryInput, deps QueryDeps) iter.Seq2[Event, error] {
 	deps.withDefaults(in)
-	if in.UntrustedOutputBoundary {
+	if in.UntrustedOutputBoundary || len(in.UntrustedOutputTools) > 0 {
 		in.System = withUntrustedNote(in.System)
 	}
 	conc := in.MaxConcurrency

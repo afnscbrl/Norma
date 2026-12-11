@@ -94,7 +94,8 @@ func (l *loop) execOne(use llm.ContentBlock, emitProgress func(tool.ProgressInfo
 	}
 	// Framing adds bytes after the cap; hold them back from the head budget
 	// (tools that Capture themselves see the same reduced cap).
-	if l.in.UntrustedOutputBoundary {
+	framed := l.in.UntrustedOutputBoundary || untrustedTool(l.in.UntrustedOutputTools, use.Name)
+	if framed {
 		tc.MaxOutputChars = boundaryCap(tool.MaxOutput(tc), boundaryReserve(l.in.ToolOutputDir))
 	}
 	// toolCtx carries the run's MaxDuration deadline, so a tool that overruns the
@@ -110,7 +111,7 @@ func (l *loop) execOne(use llm.ContentBlock, emitProgress func(tool.ProgressInfo
 	// (the failure mode that motivated this net). CaptureOnce is idempotent:
 	// output a tool already spilled/truncated carries a marker and is left
 	// untouched, so this never double-truncates or double-spills.
-	res = capOutput(tc, res, l.in.UntrustedOutputBoundary)
+	res = capOutput(tc, res, framed)
 
 	if l.in.Hooks != nil {
 		raw, _ := json.Marshal(res.Flatten())

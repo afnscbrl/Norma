@@ -44,6 +44,7 @@ type Config struct {
 	ToolOutputDir           string
 	MaxToolOutputChars      int
 	UntrustedOutputBoundary bool
+	UntrustedOutputTools    []string
 }
 
 type ctxKey int
@@ -138,6 +139,7 @@ func run(ctx context.Context, cfg Config, def Definition, agentType, prompt, wor
 		ToolOutputDir:           cfg.ToolOutputDir,
 		MaxToolOutputChars:      cfg.MaxToolOutputChars,
 		UntrustedOutputBoundary: cfg.UntrustedOutputBoundary,
+		UntrustedOutputTools:    cfg.UntrustedOutputTools,
 		PermissionMode:          def.PermissionMode,
 		CanUseTool:              cfg.CanUseTool,
 		Hooks:                   cfg.Hooks,

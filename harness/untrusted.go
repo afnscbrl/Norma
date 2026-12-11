@@ -84,6 +84,27 @@ func newBoundaryNonce() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
+// untrustedTool reports whether a tool name matches the per-tool framing list.
+// An entry ending in "*" is a prefix match, otherwise the match is exact.
+func untrustedTool(tools []string, name string) bool {
+	for _, entry := range tools {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if strings.HasSuffix(entry, "*") {
+			if strings.HasPrefix(name, strings.TrimSuffix(entry, "*")) {
+				return true
+			}
+			continue
+		}
+		if entry == name {
+			return true
+		}
+	}
+	return false
+}
+
 // wrapUntrusted frames text between a nonce-tagged open and close marker.
 func wrapUntrusted(nonce, text string) string {
 	body := untrustedNeutralizer.Replace(text)
